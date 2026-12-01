@@ -34,6 +34,11 @@ export function normalize(data: unknown): Library {
       countdownSeconds:
         Number(st.countdownSeconds) || legacyGap || DEFAULT_SETTINGS.countdownSeconds,
       countdownSound: st.countdownSound ?? DEFAULT_SETTINGS.countdownSound,
+      theaterMode: st.theaterMode ?? DEFAULT_SETTINGS.theaterMode,
+      volume: Number.isFinite(Number(st.volume))
+        ? Math.min(100, Math.max(0, Math.round(Number(st.volume))))
+        : DEFAULT_SETTINGS.volume,
+      muted: st.muted ?? DEFAULT_SETTINGS.muted,
     },
     songs: songs
       .filter((s) => s && typeof s.videoId === 'string')

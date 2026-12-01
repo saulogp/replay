@@ -11,6 +11,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RectangleHorizontal,
   Repeat,
   Share2,
   SlidersHorizontal,
@@ -18,6 +19,9 @@ import {
   RotateCw,
   Square,
   Timer,
+  Volume1,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react'
 import type { Segment, Song } from '../lib/types'
@@ -67,6 +71,35 @@ export function SongView({ song, api, onBack }: Props) {
   const settings = api.lib.settings
   const settingsRef = useRef(settings)
   settingsRef.current = settings
+  const theater = settings.theaterMode
+  const toggleTheater = () => api.updateSettings({ theaterMode: !settingsRef.current.theaterMode })
+
+  // Volume: os controles do YouTube estão escondidos, então o volume é nosso.
+  const silent = settings.muted || settings.volume === 0
+  const applyVolume = (volume: number, muted: boolean) => {
+    const p = playerRef.current
+    if (p) {
+      // O YouTube não silencia de verdade com setVolume(0), e o unMute() pode
+      // restaurar o volume anterior: volume zero vira mudo de fato.
+      if (muted || volume === 0) p.mute()
+      else p.unMute()
+      p.setVolume(volume)
+    }
+    api.updateSettings({ volume, muted })
+  }
+  const toggleMute = () => {
+    const { volume, muted } = settingsRef.current
+    // Desmutar com o volume no zero volta para um nível audível.
+    if (muted || volume === 0) applyVolume(volume === 0 ? 50 : volume, false)
+    else applyVolume(volume, true)
+  }
+
+  useEffect(() => {
+    if (!ready) return
+    const { volume, muted } = settingsRef.current
+    applyVolume(volume, muted)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
 
   // Estado do loop em ref: o "relógio" (setInterval) e os timers precisam sempre do valor atual.
   const loop = useRef<{
@@ -252,13 +285,28 @@ export function SongView({ song, api, onBack }: Props) {
     p.playVideo()
   }
 
-  // Atalho de teclado (web): espaço = play/pause.
+  // Atalhos de teclado (web), como no YouTube: espaço = play/pause · T = modo teatro · M = mudo.
   const toggleRef = useRef(togglePlay)
   toggleRef.current = togglePlay
+  const theaterRef = useRef(toggleTheater)
+  theaterRef.current = toggleTheater
+  const muteRef = useRef(toggleMute)
+  muteRef.current = toggleMute
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (e.code !== 'Space' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code === 'KeyT') {
+        e.preventDefault()
+        theaterRef.current()
+        return
+      }
+      if (e.code === 'KeyM') {
+        e.preventDefault()
+        muteRef.current()
+        return
+      }
+      if (e.code !== 'Space' || tag === 'BUTTON') return
       e.preventDefault()
       toggleRef.current()
     }
@@ -313,7 +361,7 @@ export function SongView({ song, api, onBack }: Props) {
   const activeSeg = active ? song.segments.find((s) => s.id === active.id) : undefined
 
   return (
-    <div className="song-view">
+    <div className={`song-view ${theater ? 'theater' : ''}`}>
       <header className="topbar">
         <button className="icon-btn" onClick={onBack} aria-label="Voltar para a biblioteca">
           <ChevronLeft size={24} />
@@ -342,6 +390,15 @@ export function SongView({ song, api, onBack }: Props) {
           )}
           {song.author && !editingTitle && <span className="topbar-sub">{song.author}</span>}
         </div>
+        <button
+          className={`icon-btn theater-toggle ${theater ? 'is-on' : ''}`}
+          onClick={toggleTheater}
+          aria-label={theater ? 'Sair do modo teatro' : 'Modo teatro'}
+          aria-pressed={theater}
+          title={theater ? 'Sair do modo teatro (T)' : 'Modo teatro (T)'}
+        >
+          <RectangleHorizontal size={20} />
+        </button>
         <button
           className="icon-btn"
           onClick={() => setShowExport(true)}
@@ -434,34 +491,66 @@ export function SongView({ song, api, onBack }: Props) {
               />
 
               <div className="transport">
-                <button
-                  className="icon-btn"
-                  onClick={() => seek(Math.max(0, getCurrentTime() - 5))}
-                  aria-label="Voltar 5 segundos"
-                  disabled={!ready}
-                >
-                  <RotateCcw size={22} />
-                </button>
-                <button
-                  className="play-btn"
-                  onClick={togglePlay}
-                  disabled={!ready}
-                  aria-label={counting ? 'Cancelar contagem' : isPlaying ? 'Pausar' : 'Tocar'}
-                >
-                  {isPlaying || counting ? (
-                    <Pause size={28} fill="currentColor" />
-                  ) : (
-                    <Play size={28} fill="currentColor" />
-                  )}
-                </button>
-                <button
-                  className="icon-btn"
-                  onClick={() => seek(Math.min(duration, getCurrentTime() + 5))}
-                  aria-label="Avançar 5 segundos"
-                  disabled={!ready}
-                >
-                  <RotateCw size={22} />
-                </button>
+                <span aria-hidden />
+                <div className="transport-main">
+                  <button
+                    className="icon-btn"
+                    onClick={() => seek(Math.max(0, getCurrentTime() - 5))}
+                    aria-label="Voltar 5 segundos"
+                    disabled={!ready}
+                  >
+                    <RotateCcw size={22} />
+                  </button>
+                  <button
+                    className="play-btn"
+                    onClick={togglePlay}
+                    disabled={!ready}
+                    aria-label={counting ? 'Cancelar contagem' : isPlaying ? 'Pausar' : 'Tocar'}
+                  >
+                    {isPlaying || counting ? (
+                      <Pause size={28} fill="currentColor" />
+                    ) : (
+                      <Play size={28} fill="currentColor" />
+                    )}
+                  </button>
+                  <button
+                    className="icon-btn"
+                    onClick={() => seek(Math.min(duration, getCurrentTime() + 5))}
+                    aria-label="Avançar 5 segundos"
+                    disabled={!ready}
+                  >
+                    <RotateCw size={22} />
+                  </button>
+                </div>
+                <div className={`volume ${silent ? 'is-muted' : ''}`}>
+                  <button
+                    className="icon-btn"
+                    onClick={toggleMute}
+                    aria-label={silent ? 'Ativar som' : 'Desativar som'}
+                    title={silent ? 'Ativar som (M)' : 'Desativar som (M)'}
+                    disabled={!ready}
+                  >
+                    {silent ? (
+                      <VolumeX size={22} />
+                    ) : settings.volume < 50 ? (
+                      <Volume1 size={22} />
+                    ) : (
+                      <Volume2 size={22} />
+                    )}
+                  </button>
+                  <input
+                    type="range"
+                    className="volume-slider"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={silent ? 0 : settings.volume}
+                    style={{ ['--v' as string]: `${silent ? 0 : settings.volume}%` }}
+                    onChange={(e) => applyVolume(Number(e.target.value), false)}
+                    aria-label="Volume"
+                    disabled={!ready}
+                  />
+                </div>
               </div>
 
               <div className="mark-row">

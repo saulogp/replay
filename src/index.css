@@ -801,11 +801,63 @@ h3 {
   margin-top: 2px;
 }
 
+/* [vazio] [voltar · play · avançar] [volume]: os botões ficam no centro exato */
 .transport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.transport-main {
   display: flex;
-  justify-content: center;
   align-items: center;
   gap: 24px;
+}
+
+.volume {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.volume.is-muted .icon-btn {
+  color: var(--faint);
+}
+
+.volume-slider {
+  --v: 100%;
+  appearance: none;
+  width: 96px;
+  min-width: 0;
+  height: 4px;
+  margin: 0 4px 0 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--text) var(--v), var(--surface-3) var(--v));
+  cursor: pointer;
+}
+
+.volume-slider:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 0;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 0;
 }
 
 .play-btn {
@@ -847,7 +899,8 @@ h3 {
   line-height: 1.3;
 }
 
-.settings-toggle.is-on {
+.settings-toggle.is-on,
+.theater-toggle.is-on {
   background: var(--surface-3);
   color: var(--text);
 }
@@ -1357,8 +1410,70 @@ h3 {
   }
 }
 
+/*
+ * Modo teatro (só no computador): o vídeo vai de ponta a ponta da página e
+ * os controles e os trechos ficam lado a lado logo abaixo dele.
+ * O player-col e o player-card "somem" (display: contents) para que o vídeo e
+ * o corpo do player virem itens do grid sem mudar o DOM, senão o iframe do
+ * YouTube seria recriado a cada troca de modo.
+ */
+@media (min-width: 900px) {
+  .app.theater {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  /* alinhado às colunas abaixo: 650 + 28 + 486 + 2 × (28 − 8) de respiro */
+  .song-view.theater .topbar {
+    max-width: 1228px;
+    margin: 0 auto 12px;
+    padding-inline: 24px;
+  }
+
+  .song-view.theater .song-layout {
+    grid-template-columns:
+      minmax(4px, 1fr) minmax(0, 650px) minmax(0, 486px) minmax(4px, 1fr);
+    grid-template-areas:
+      'video video video video'
+      '. body segments .';
+    row-gap: 24px;
+  }
+
+  .song-view.theater .player-col,
+  .song-view.theater .player-card {
+    display: contents;
+  }
+
+  .song-view.theater .video-frame {
+    grid-area: video;
+    aspect-ratio: auto;
+    height: min(56.25vw, calc(100vh - 180px));
+    min-height: 360px;
+  }
+
+  .song-view.theater .player-body {
+    grid-area: body;
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  .song-view.theater .segments-col {
+    grid-area: segments;
+  }
+}
+
 /* Celular: player de ponta a ponta, ajustes recolhíveis */
 @media (max-width: 899px) {
+  /* no celular o vídeo já ocupa a largura toda */
+  .theater-toggle {
+    display: none;
+  }
+
   .player-col {
     margin: 0 -16px;
   }
@@ -1388,8 +1503,13 @@ h3 {
     min-height: 44px;
   }
 
-  .transport {
+  .transport-main {
     gap: 16px;
+  }
+
+  /* no celular sobra pouco espaço: só o botão de mudo (tem os botões físicos de volume) */
+  .volume-slider {
+    display: none;
   }
 }
 

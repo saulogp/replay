@@ -30,12 +30,20 @@ export interface Settings {
   countdownSeconds: number
   /** bip a cada número da contagem */
   countdownSound: boolean
+  /** modo teatro: no computador, o vídeo ocupa toda a largura da página */
+  theaterMode: boolean
+  /** volume do player, 0 – 100 */
+  volume: number
+  muted: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   countdownEnabled: false,
   countdownSeconds: 3,
   countdownSound: true,
+  theaterMode: false,
+  volume: 100,
+  muted: false,
 }
 
 export interface Library {

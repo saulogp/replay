@@ -35,6 +35,9 @@ export function useYouTubePlayer(hostRef: RefObject<HTMLDivElement | null>, vide
           width: '100%',
           height: '100%',
           playerVars: {
+            // Sem os controles do YouTube (inclusive a barra de progresso):
+            // o Replay tem a própria linha do tempo e os próprios botões.
+            controls: 0,
             playsinline: 1,
             rel: 0,
             modestbranding: 1,

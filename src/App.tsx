@@ -39,7 +39,7 @@ export default function App() {
   }, [songId])
 
   return (
-    <main className="app">
+    <main className={`app ${song && api.lib.settings.theaterMode ? 'theater' : ''}`}>
       {song ? (
         <SongView key={song.id} song={song} api={api} onBack={goHome} />
       ) : (
